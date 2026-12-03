@@ -1,0 +1,78 @@
+# AMT Trading Bot Configuration
+# Binance Futures Testnet & Live Trading
+
+# Environment
+environment: "paper"    # "paper" (no auth), "testnet", or "live"
+api_key: ""             # Not needed for paper trading
+api_secret: ""          # Not needed for paper trading
+
+# Account & Risk Management
+equity: 100.00                    # Starting account equity in USDT
+max_daily_loss_pct: 3.0          # 3% daily drawdown limit
+risk_per_trade_pct: 1.0          # 1% risk per trade
+max_open_positions: 1            # Max concurrent positions across all pairs
+
+# Trading Pairs & Assets
+pairs:
+  - "BTCUSDT"
+  - "ETHUSDT"
+  - "SOLUSDT"
+  - "BNBUSDT"
+  - "XRPUSDT"
+
+max_pairs: 100                    # WebSocket capacity limit
+
+# Leverage
+leverage: 5                       # 5x isolated margin
+margin_type: "isolated"           # Isolated or cross
+
+# Timeframes
+execution_timeframe: "3m"         # 3-minute candles for entry/exit
+structure_timeframe: "15m"        # 15-minute for Volume Profile
+tick_aggregation: 180             # Aggregate ticks into 180s (3m) bars
+
+# Volume Profile & Thresholds
+volume_profile_window: "4h"       # Rolling 4-hour volume profile
+vah_val_percentile: 70            # Value Area = 70% of volume
+lvn_percentile: 20                # Low Volume Node = bottom 20%
+
+# Big Trade / Aggression Bubble Detection
+big_trade_threshold_pct: 0.05     # 0.05% of pair's 24h quote volume
+min_big_trade_cluster_size: 2     # Min trades to form a cluster
+big_trade_cluster_window_sec: 5   # 5-second window for clustering
+
+# Entry Signal Thresholds
+trend_window_utc: [13, 30, 17, 0]  # Trend: 13:30 - 17:00 UTC
+mean_reversion_windows_utc:         # Mean Reversion: 00:00-07:00 UTC + Weekends
+  - [0, 0, 7, 0]                    # 00:00 - 07:00 UTC
+  - [5, 0, 7, 0]                    # Weekends (Sat 00:00 - Sun 23:59, simplified)
+
+breakout_buffer_candles: 1         # Wait N candles after breakout before entry
+pullback_to_lvn_pct: 0.5           # Pullback must be 50%+ back toward LVN
+
+# Exit Rules
+stop_loss_buffer_pct: 0.15         # SL = 0.15% beyond absorption cluster
+max_stop_loss_pct: 0.6             # Cap max SL distance at 0.6%
+break_even_buffer_pct: 0.10        # Move SL to BE + 0.10% (covers taker fees)
+mean_reversion_exit: "POC"         # Exit at POC for mean reversion
+trend_following_rr_ratio: 2.5      # 2.5R target for trend following (50% close)
+max_hold_candles: 15               # Close trade if no movement in 15 candles (45m)
+
+# CVD & Order Flow
+cvd_confirmation_threshold: 0.3    # CVD delta must move 30%+ to confirm
+absorption_spike_threshold: 1.5    # Failed breakout = price closes back inside VA
+
+# Fees (Binance Futures)
+maker_fee_pct: 0.02                # 0.02% maker fee
+taker_fee_pct: 0.05                # 0.05% taker fee
+
+# Logging & Dashboard
+log_level: "INFO"                  # DEBUG, INFO, WARNING, ERROR
+log_file: "trading_bot.log"
+dashboard_refresh_ms: 500          # Refresh UI every 500ms
+keyboard_pause_toggle: "p"         # Press 'p' to pause/resume bot
+
+# WebSocket Management
+ws_max_reconnect_attempts: 5
+ws_reconnect_delay_sec: 3
+ws_max_streams_per_connection: 200  # Binance limit

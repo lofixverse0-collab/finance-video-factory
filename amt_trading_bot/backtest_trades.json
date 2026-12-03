@@ -1,0 +1,14 @@
+[
+  {
+    "pair": "BTCUSDT",
+    "entry_time": "2026-10-21 05:00:00",
+    "exit_time": "2026-10-27 15:00:00",
+    "side": "LONG",
+    "entry_price": 80529.9,
+    "exit_price": 2346.13,
+    "quantity": 0.062,
+    "pnl": -4849.962896929999,
+    "pnl_pct": -484.99628969299994,
+    "reason": "STOP_LOSS"
+  }
+]

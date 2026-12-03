@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Master Multi-Bot Command Center (Port 9003)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {
+  --bg: #0b0f15;
+  --bg-secondary: #131b26;
+  --fg: #f1f5f9;
+  --fg-secondary: #cbd5e1;
+  --border: #1e293b;
+  --accent-blue: #3b82f6;
+  --accent-purple: #8b5cf6;
+  --accent-teal: #14b8a6;
+  --accent-up: #10b981;
+  --accent-down: #ef4444;
+  --text-muted: #64748b;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f8fafc;
+    --bg-secondary: #ffffff;
+    --fg: #0f172a;
+    --fg-secondary: #475569;
+    --border: #e2e8f0;
+    --accent-blue: #2563eb;
+    --accent-purple: #7c3aed;
+    --accent-teal: #0d9488;
+    --accent-up: #059669;
+    --accent-down: #dc2626;
+    --text-muted: #94a3b8;
+    color-scheme: light;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: start;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+}
+
+.header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bot-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.status-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-up);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.metric-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.metric-value {
+  font-family: "Courier New", monospace;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.metric-value.positive { color: var(--accent-up); }
+.metric-value.negative { color: var(--accent-down); }
+
+.bots-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.bot-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bot-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.bot-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bot-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.tag-amt { background: color-mix(in srgb, var(--accent-teal) 20%, transparent); color: var(--accent-teal); }
+.tag-rsi { background: color-mix(in srgb, var(--accent-blue) 20%, transparent); color: var(--accent-blue); }
+.tag-comp { background: color-mix(in srgb, var(--accent-purple) 20%, transparent); color: var(--accent-purple); }
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  margin-top: 16px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+thead {
+  border-bottom: 2px solid var(--border);
+}
+
+th {
+  padding: 12px 8px;
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+}
+
+td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr:hover { background: var(--bg-secondary); }
+
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge.win { background: color-mix(in srgb, var(--accent-up) 15%, transparent); color: var(--accent-up); }
+.badge.loss { background: color-mix(in srgb, var(--accent-down) 15%, transparent); color: var(--accent-down); }
+
+.number { font-family: "Courier New", monospace; text-align: right; }
+.positive { color: var(--accent-up); }
+.negative { color: var(--accent-down); }
+
+.btn {
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+}
+.btn:hover { opacity: 0.9; }
+
+.toggle-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute; cursor: pointer; inset: 0; background-color: var(--border); transition: .3s; border-radius: 22px;
+}
+.slider:before {
+  position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%;
+}
+input:checked + .slider { background-color: var(--accent-up); }
+input:checked + .slider:before { transform: translateX(18px); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="header-info">
+      <div class="bot-status">
+        <div class="status-indicator"></div>
+        <span>MASTER MULTI-BOT COMMAND CENTER (PORT 9003)</span>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted);">
+        Unified control panel with live ON/OFF bot status toggles
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a href="http://localhost:9000/live_dashboard.html" target="_blank" class="btn">AMT Bot (9000)</a>
+      <a href="http://localhost:9001/rsi_dashboard.html" target="_blank" class="btn" style="background:var(--accent-blue);">RSI Bot (9001)</a>
+      <a href="http://localhost:9002/compounding_dashboard.html" target="_blank" class="btn" style="background:var(--accent-purple);">Compounding (9002)</a>
+    </div>
+  </header>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total Portfolio Equity</div>
+      <div class="metric-value" id="totalEquity">$300.00</div>
+      <div class="metric-change" id="totalEquityChange">Across Active Fleet</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Aggregate Realized P&amp;L</div>
+      <div class="metric-value" id="aggregatePnL">$0.00</div>
+      <div class="metric-change" id="aggregatePnLPct">0.00% Return</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Trades Across All Bots</div>
+      <div class="metric-value" id="masterTotalTrades">0</div>
+      <div class="metric-change" id="masterWinRate">Aggregate Win Rate: 0%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">System Refresh</div>
+      <div class="metric-value" id="lastSync" style="font-size:16px; font-family:monospace;">--:--:--</div>
+      <div class="metric-change">Syncing localStorage every 2s</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-header">
+      <div class="section-title">🤖 Active Bot Fleet Control &amp; Status</div>
+    </div>
+    <div class="bots-overview">
+      <!-- AMT Bot Card -->
+      <div class="bot-card">
+        <div class="bot-card-header">
+          <span class="bot-name">AMT Live Engine</span>
+          <div class="toggle-switch">
+            <span id="amtStatusLabel" style="color:var(--accent-up);">ON</span>
+            <label class="switch">
+              <input type="checkbox" id="amtToggle" checked onchange="toggleBotStatus('amt')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--text-muted);">Equity:</span>
+          <strong id="amtEquity" style="font-family:monospace;">$100.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--text-muted);">Trades / Wins:</span>
+          <strong id="amtStats" style="font-family:monospace;">0 trades (0% win)</strong>
+        </div>
+        <a href="http://localhost:9000/live_dashboard.html" target="_blank" class="btn" style="background:var(--accent-teal); margin-top:8px;">Open AMT Dashboard</a>
+      </div>
+
+      <!-- RSI Bot Card -->
+      <div class="bot-card">
+        <div class="bot-card-header">
+          <span class="bot-name">RSI Momentum Hybrid</span>
+          <div class="toggle-switch">
+            <span id="rsiStatusLabel" style="color:var(--accent-up);">ON</span>
+            <label class="switch">
+              <input type="checkbox" id="rsiToggle" checked onchange="toggleBotStatus('rsi')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--text-muted);">Equity:</span>
+          <strong id="rsiEquity" style="font-family:monospace;">$100.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--text-muted);">Trades / Wins:</span>
+          <strong id="rsiStats" style="font-family:monospace;">0 trades (0% win)</strong>
+        </div>
+        <a href="http://localhost:9001/rsi_dashboard.html" target="_blank" class="btn" style="background:var(--accent-blue); margin-top:8px;">Open RSI Dashboard</a>
+      </div>
+
+      <!-- Compounding Bot Card -->
+      <div class="bot-card">
+        <div class="bot-card-header">
+          <span class="bot-name">30-Level Compounding</span>
+          <div class="toggle-switch">
+            <span id="compStatusLabel" style="color:var(--accent-up);">ON</span>
+            <label class="switch">
+              <input type="checkbox" id="compToggle" checked onchange="toggleBotStatus('comp')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--text-muted);">Balance / Level:</span>
+          <strong id="compEquity" style="font-family:monospace;">$20.00 (Lvl 1)</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--text-muted);">Trades / Wins:</span>
+          <strong id="compStats" style="font-family:monospace;">0 trades (0% win)</strong>
+        </div>
+        <a href="http://localhost:9002/compounding_dashboard.html" target="_blank" class="btn" style="background:var(--accent-purple); margin-top:8px;">Open Compounding Board</a>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-header">
+      <div class="section-title">🌐 Unified Master Trade Feed (All Active Bots)</div>
+      <div style="font-size: 12px; color: var(--text-muted);" id="feedCount">0 total trades across fleet</div>
+    </div>
+    <div style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Bot Source</th>
+            <th>Time</th>
+            <th>Pair / Level</th>
+            <th>Action</th>
+            <th style="text-align: right;">Entry Price</th>
+            <th style="text-align: right;">P&amp;L ($)</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="masterFeedTable">
+          <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Aggregating trade logs across active bots...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+let fleetStatus = {
+  amt: true,
+  rsi: true,
+  comp: true
+};
+
+function loadFleetStatus() {
+  try {
+    const saved = localStorage.getItem('master_fleet_status');
+    if (saved) fleetStatus = JSON.parse(saved);
+  } catch (e) {}
+
+  document.getElementById('amtToggle').checked = fleetStatus.amt;
+  document.getElementById('amtStatusLabel').textContent = fleetStatus.amt ? 'ON' : 'OFF';
+  document.getElementById('amtStatusLabel').style.color = fleetStatus.amt ? 'var(--accent-up)' : 'var(--accent-down)';
+
+  document.getElementById('rsiToggle').checked = fleetStatus.rsi;
+  document.getElementById('rsiStatusLabel').textContent = fleetStatus.rsi ? 'ON' : 'OFF';
+  document.getElementById('rsiStatusLabel').style.color = fleetStatus.rsi ? 'var(--accent-up)' : 'var(--accent-down)';
+
+  document.getElementById('compToggle').checked = fleetStatus.comp;
+  document.getElementById('compStatusLabel').textContent = fleetStatus.comp ? 'ON' : 'OFF';
+  document.getElementById('compStatusLabel').style.color = fleetStatus.comp ? 'var(--accent-up)' : 'var(--accent-down)';
+}
+
+function toggleBotStatus(botKey) {
+  const checkbox = document.getElementById(`${botKey}Toggle`);
+  fleetStatus[botKey] = checkbox.checked;
+
+  const label = document.getElementById(`${botKey}StatusLabel`);
+  label.textContent = checkbox.checked ? 'ON' : 'OFF';
+  label.style.color = checkbox.checked ? 'var(--accent-up)' : 'var(--accent-down)';
+
+  try {
+    localStorage.setItem('master_fleet_status', JSON.stringify(fleetStatus));
+  } catch (e) {}
+}
+
+function aggregateMasterFeed() {
+  document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+
+  let amtState = { equity: 100.0, trades: [] };
+  let rsiState = { equity: 100.0, trades: [] };
+  let compState = { balance: 20.0, trades: [], level: 1 };
+
+  try {
+    const amtSaved = localStorage.getItem('amt_live_engine_state');
+    if (amtSaved) amtState = JSON.parse(amtSaved);
+  } catch (e) {}
+
+  try {
+    const rsiSaved = localStorage.getItem('rsi_bot_persistent_state');
+    if (rsiSaved) rsiState = JSON.parse(rsiSaved);
+  } catch (e) {}
+
+  try {
+    const compSaved = localStorage.getItem('compounding_bot_state_v1');
+    if (compSaved) compState = JSON.parse(compSaved);
+    const compBinance = localStorage.getItem('binance_compounding_bot_v2');
+    if (!compSaved && compBinance) compState = JSON.parse(compBinance);
+  } catch (e) {}
+
+  // Calculate Portfolios (respecting ON/OFF status)
+  const amtEq = fleetStatus.amt ? (amtState.equity ?? 100.0) : 100.0;
+  const rsiEq = fleetStatus.rsi ? (rsiState.equity ?? 100.0) : 100.0;
+  const compEq = fleetStatus.comp ? (compState.balance ?? 20.0) : 20.0;
+
+  const totalEquity = amtEq + rsiEq + compEq;
+  const startingEquity = 100.0 + 100.0 + 20.0;
+  const aggregatePnL = totalEquity - startingEquity;
+  const aggregatePnLPct = (aggregatePnL / startingEquity) * 100;
+
+  document.getElementById('totalEquity').textContent = `$${totalEquity.toFixed(2)}`;
+
+  const pnlEl = document.getElementById('aggregatePnL');
+  pnlEl.textContent = `$${aggregatePnL.toFixed(2)}`;
+  pnlEl.className = 'metric-value ' + (aggregatePnL >= 0 ? 'positive' : 'negative');
+  document.getElementById('aggregatePnLPct').textContent = `${aggregatePnL >= 0 ? '+' : ''}${aggregatePnLPct.toFixed(2)}% Return`;
+
+  // Bot Card Updates
+  const amtTrades = fleetStatus.amt ? (amtState.trades ?? []) : [];
+  const amtWins = amtTrades.filter(t => t.result === 'WIN').length;
+  document.getElementById('amtEquity').textContent = fleetStatus.amt ? `$${amtEq.toFixed(2)}` : 'OFFLINE';
+  document.getElementById('amtStats').textContent = `${amtTrades.length} trades (${amtTrades.length > 0 ? Math.round(amtWins/amtTrades.length*100) : 0}% win)`;
+
+  const rsiTrades = fleetStatus.rsi ? (rsiState.trades ?? []) : [];
+  const rsiWins = rsiTrades.filter(t => t.result === 'WIN').length;
+  document.getElementById('rsiEquity').textContent = fleetStatus.rsi ? `$${rsiEq.toFixed(2)}` : 'OFFLINE';
+  document.getElementById('rsiStats').textContent = `${rsiTrades.length} trades (${rsiTrades.length > 0 ? Math.round(rsiWins/rsiTrades.length*100) : 0}% win)`;
+
+  const compTrades = fleetStatus.comp ? (compState.trades ?? []) : [];
+  const compWins = compTrades.filter(t => t.result === 'WIN').length;
+  document.getElementById('compEquity').textContent = fleetStatus.comp ? `$${compEq.toFixed(2)} (Lvl ${compState.level ?? 1})` : 'OFFLINE';
+  document.getElementById('compStats').textContent = `${compTrades.length} trades (${compTrades.length > 0 ? Math.round(compWins/compTrades.length*100) : 0}% win)`;
+
+  // Master Trades Aggregate
+  const allMasterTrades = [];
+
+  if (fleetStatus.amt) {
+    amtTrades.forEach(t => {
+      allMasterTrades.push({
+        source: 'AMT Bot (9000)',
+        tagClass: 'tag-amt',
+        time: t.time,
+        identifier: t.pair,
+        action: t.action,
+        entry: t.entry,
+        pnl: t.pnl,
+        result: t.result
+      });
+    });
+  }
+
+  if (fleetStatus.rsi) {
+    rsiTrades.forEach(t => {
+      allMasterTrades.push({
+        source: 'RSI Bot (9001)',
+        tagClass: 'tag-rsi',
+        time: t.time,
+        identifier: t.pair,
+        action: t.action,
+        entry: t.entry,
+        pnl: t.pnl,
+        result: t.result
+      });
+    });
+  }
+
+  if (fleetStatus.comp) {
+    compTrades.forEach(t => {
+      allMasterTrades.push({
+        source: 'Compounding (9002)',
+        tagClass: 'tag-comp',
+        time: 'Live Tick',
+        identifier: `Level ${t.level}`,
+        action: t.action,
+        entry: t.pre,
+        pnl: t.pnl,
+        result: t.result
+      });
+    });
+  }
+
+  document.getElementById('masterTotalTrades').textContent = allMasterTrades.length;
+  const masterWins = allMasterTrades.filter(t => t.result === 'WIN').length;
+  const masterWr = allMasterTrades.length > 0 ? Math.round((masterWins / allMasterTrades.length) * 100) : 0;
+  document.getElementById('masterWinRate').textContent = `Aggregate Win Rate: ${masterWr}% (${masterWins}W / ${allMasterTrades.length - masterWins}L)`;
+  document.getElementById('feedCount').textContent = `${allMasterTrades.length} trades aggregated across active fleet`;
+
+  const tbody = document.getElementById('masterFeedTable');
+  if (allMasterTrades.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No active trades. Turn bots ON and keep dashboards open to accumulate live trades!</td></tr>`;
+  } else {
+    tbody.innerHTML = allMasterTrades.slice(0, 50).map(t => `
+      <tr>
+        <td><span class="bot-tag ${t.tagClass}">${t.source}</span></td>
+        <td style="color:var(--text-muted);">${t.time}</td>
+        <td style="font-family:monospace; font-weight:600;">${t.identifier}</td>
+        <td>${t.action}</td>
+        <td class="number">$${t.entry}</td>
+        <td class="number ${parseFloat(t.pnl) >= 0 ? 'positive' : 'negative'}">${parseFloat(t.pnl) >= 0 ? '+' : ''}$${t.pnl}</td>
+        <td><span class="badge ${t.result === 'WIN' ? 'win' : 'loss'}">${t.result}</span></td>
+      </tr>
+    `).join('');
+  }
+}
+
+loadFleetStatus();
+aggregateMasterFeed();
+setInterval(aggregateMasterFeed, 2000);
+</script>
+</body>
+</html>

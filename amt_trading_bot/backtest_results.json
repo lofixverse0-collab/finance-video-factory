@@ -1,0 +1,12 @@
+{
+  "starting_equity": 1000.0,
+  "ending_equity": 995.8815639253696,
+  "pnl": -4.118436074630381,
+  "pnl_pct": -0.41184360746303816,
+  "total_trades": 15,
+  "winning_trades": 4,
+  "losing_trades": 11,
+  "win_rate": 26.666666666666668,
+  "max_drawdown": 0.4358251967735091,
+  "profit_factor": 0.14533433500283674
+}

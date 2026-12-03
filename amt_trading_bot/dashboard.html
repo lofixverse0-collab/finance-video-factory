@@ -1,0 +1,709 @@
+<title>AMT Trading Bot Dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Design System: Real-time trading dashboard with live metrics, signal generation, and P&L tracking */
+/* Minimal, data-focused treatment: grid layout, semantic colors, monospace for numbers */
+
+:root {
+  --bg: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --fg: #1a1a1a;
+  --fg-secondary: #666;
+  --border: #e1e4e8;
+  --accent-up: #0ea5e9;
+  --accent-down: #ef4444;
+  --accent-neutral: #f59e0b;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --text-muted: #9ca3af;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419;
+    --bg-secondary: #1a202c;
+    --fg: #f1f5f9;
+    --fg-secondary: #cbd5e1;
+    --border: #2d3748;
+    --accent-up: #0ea5e9;
+    --accent-down: #ef4444;
+    --accent-neutral: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text-muted: #64748b;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f1419;
+  --bg-secondary: #1a202c;
+  --fg: #f1f5f9;
+  --fg-secondary: #cbd5e1;
+  --border: #2d3748;
+  --accent-up: #0ea5e9;
+  --accent-down: #ef4444;
+  --accent-neutral: #f59e0b;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --text-muted: #64748b;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+html, body {
+  height: 100%;
+}
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+/* Header */
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: start;
+}
+
+.header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bot-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.status-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.bot-status.paused .status-indicator {
+  background: var(--warning);
+  animation: none;
+}
+
+.header-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  font-size: 12px;
+  color: var(--fg-secondary);
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meta-label {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+}
+
+.meta-value {
+  font-family: "Courier New", monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.meta-value.positive {
+  color: var(--success);
+}
+
+.meta-value.negative {
+  color: var(--danger);
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+button:hover {
+  background: var(--border);
+}
+
+button.active {
+  background: var(--accent-up);
+  color: white;
+  border-color: var(--accent-up);
+}
+
+/* Metrics Grid */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.metric-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metric-value {
+  font-family: "Courier New", monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.metric-value.positive {
+  color: var(--success);
+}
+
+.metric-value.negative {
+  color: var(--danger);
+}
+
+.metric-change {
+  font-size: 12px;
+  color: var(--fg-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Pairs Table */
+.pairs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.section-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead {
+  border-bottom: 2px solid var(--border);
+}
+
+th {
+  padding: 12px 8px;
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+}
+
+td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr:hover {
+  background: var(--bg-secondary);
+}
+
+tr.has-position {
+  background: color-mix(in srgb, var(--accent-up) 5%, transparent);
+}
+
+.pair-name {
+  font-weight: 600;
+  font-family: "Courier New", monospace;
+}
+
+.regime-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.regime-badge.balance {
+  background: color-mix(in srgb, var(--accent-neutral) 15%, transparent);
+  color: var(--accent-neutral);
+}
+
+.regime-badge.imbalance {
+  background: color-mix(in srgb, var(--accent-up) 15%, transparent);
+  color: var(--accent-up);
+}
+
+.signal-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.signal-badge.buy {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success);
+}
+
+.signal-badge.sell {
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+}
+
+.signal-badge.neutral {
+  background: color-mix(in srgb, var(--text-muted) 15%, transparent);
+  color: var(--text-muted);
+}
+
+.number {
+  font-family: "Courier New", monospace;
+  text-align: right;
+}
+
+.positive {
+  color: var(--success);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+/* Sparkline */
+.sparkline {
+  width: 60px;
+  height: 24px;
+}
+
+/* Chart Section */
+.chart-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.chart-container {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+svg {
+  width: 100%;
+  height: auto;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  main {
+    gap: 16px;
+  }
+
+  header {
+    grid-template-columns: 1fr;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-section {
+    grid-template-columns: 1fr;
+  }
+
+  table {
+    font-size: 12px;
+  }
+
+  th, td {
+    padding: 8px 4px;
+  }
+}
+</style>
+
+<main>
+  <header>
+    <div class="header-info">
+      <div class="bot-status" id="botStatus">
+        <div class="status-indicator"></div>
+        <span>ON (ACTIVE)</span>
+      </div>
+      <div class="header-meta">
+        <div class="meta-item">
+          <div class="meta-label">Environment</div>
+          <div class="meta-value">Testnet</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Strategy</div>
+          <div class="meta-value">AMT Dual-Model</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Session</div>
+          <div class="meta-value" id="sessionInfo">00:00-07:00 (Mean Reversion)</div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="active" id="pauseBtn" onclick="togglePause()">P – Pause</button>
+    </div>
+  </header>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Account Equity</div>
+      <div class="metric-value" id="equityValue">$100.00</div>
+      <div class="metric-change"><span id="equityChange">+0.00%</span></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Daily P&L</div>
+      <div class="metric-value" id="dailyPnL">$0.00</div>
+      <div class="metric-change"><span id="dailyPnLPct">0.00%</span></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Open Positions</div>
+      <div class="metric-value" id="openPositions">1</div>
+      <div class="metric-change">Max: 1</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Win Rate</div>
+      <div class="metric-value" id="winRate">60%</div>
+      <div class="metric-change"><span id="tradeCount">3 trades</span></div>
+    </div>
+  </div>
+
+  <div class="pairs-section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Scanning Pairs</div>
+        <div class="section-meta" id="pairsInfo">5 of 5 | 10 WebSocket Streams Active</div>
+      </div>
+    </div>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Pair</th>
+            <th style="text-align: right;">Price</th>
+            <th style="text-align: right;">24h Vol</th>
+            <th>Regime</th>
+            <th style="text-align: right;">CVD</th>
+            <th>Signal</th>
+            <th>Position</th>
+            <th style="text-align: right;">P&L</th>
+          </tr>
+        </thead>
+        <tbody id="pairsTable">
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-container">
+      <div class="chart-title">Daily P&L Trend</div>
+      <svg id="pnlChart" viewBox="0 0 300 120" style="min-height: 120px;">
+        <rect fill="var(--bg)" width="300" height="120"/>
+      </svg>
+    </div>
+    <div class="chart-container">
+      <div class="chart-title">Win Rate Distribution</div>
+      <svg id="winRateChart" viewBox="0 0 300 120" style="min-height: 120px;">
+        <rect fill="var(--bg)" width="300" height="120"/>
+      </svg>
+    </div>
+  </div>
+</main>
+
+<script>
+// Mock Bot Data
+const mockData = {
+  equity: 100.00,
+  dailyPnL: 2.35,
+  openPositions: 1,
+  totalTrades: 3,
+  wins: 2,
+  paused: false,
+  pairs: [
+    { symbol: 'BTCUSDT', price: 41234.50, vol24h: '$2.3B', regime: 'IMBALANCE', cvd: 0.42, signal: 'BUY', position: true, pnl: 1.50 },
+    { symbol: 'ETHUSDT', price: 2340.80, vol24h: '$1.1B', regime: 'BALANCE', cvd: -0.08, signal: 'NONE', position: false, pnl: 0.00 },
+    { symbol: 'SOLUSDT', price: 98.45, vol24h: '$320M', regime: 'IMBALANCE', cvd: 0.25, signal: 'SELL', position: false, pnl: 0.00 },
+    { symbol: 'BNBUSDT', price: 612.30, vol24h: '$450M', regime: 'BALANCE', cvd: 0.05, signal: 'NONE', position: false, pnl: 0.00 },
+    { symbol: 'XRPUSDT', price: 2.45, vol24h: '$280M', regime: 'IMBALANCE', cvd: -0.35, signal: 'SELL', position: false, pnl: 0.85 },
+  ]
+};
+
+// Update functions
+function updateMetrics() {
+  const equity = mockData.equity;
+  const dailyPnL = mockData.dailyPnL;
+  const pnlPct = (dailyPnL / 100) * 100;
+  const winRate = mockData.totalTrades > 0 ? Math.round((mockData.wins / mockData.totalTrades) * 100) : 0;
+
+  document.getElementById('equityValue').textContent = `$${equity.toFixed(2)}`;
+  document.getElementById('equityChange').textContent = `+${pnlPct.toFixed(2)}%`;
+  document.getElementById('equityChange').classList.add('positive');
+
+  const pnlEl = document.getElementById('dailyPnL');
+  const pnlPctEl = document.getElementById('dailyPnLPct');
+  pnlEl.textContent = `$${dailyPnL.toFixed(2)}`;
+  pnlPctEl.textContent = `+${pnlPct.toFixed(2)}%`;
+  if (dailyPnL >= 0) {
+    pnlEl.classList.add('positive');
+    pnlPctEl.classList.add('positive');
+  }
+
+  document.getElementById('openPositions').textContent = mockData.openPositions;
+  document.getElementById('winRate').textContent = `${winRate}%`;
+  document.getElementById('tradeCount').textContent = `${mockData.totalTrades} trades`;
+}
+
+function updatePairsTable() {
+  const tbody = document.getElementById('pairsTable');
+  tbody.innerHTML = mockData.pairs.map(pair => `
+    <tr ${pair.position ? 'class="has-position"' : ''}>
+      <td class="pair-name">${pair.symbol}</td>
+      <td class="number">$${pair.price.toFixed(2)}</td>
+      <td class="number">${pair.vol24h}</td>
+      <td>
+        <span class="regime-badge ${pair.regime === 'BALANCE' ? 'balance' : 'imbalance'}">
+          ${pair.regime}
+        </span>
+      </td>
+      <td class="number ${pair.cvd >= 0 ? 'positive' : 'negative'}">
+        ${(pair.cvd >= 0 ? '+' : '')}${pair.cvd.toFixed(2)}
+      </td>
+      <td>
+        <span class="signal-badge ${pair.signal.toLowerCase()}">
+          ${pair.signal}
+        </span>
+      </td>
+      <td style="text-align: center;">${pair.position ? '✓' : ''}</td>
+      <td class="number ${pair.pnl >= 0 ? 'positive' : 'negative'}">
+        ${pair.pnl >= 0 ? '+' : ''}$${pair.pnl.toFixed(2)}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function drawPnLChart() {
+  const svg = document.getElementById('pnlChart');
+  const data = [0.5, 0.8, 1.2, 0.9, 1.5, 1.2, 1.8, 2.1, 1.9, 2.3, 2.1, 2.35];
+
+  // Calculate path
+  const width = 300;
+  const height = 120;
+  const padding = 20;
+  const dataWidth = (width - padding * 2) / (data.length - 1);
+  const maxVal = Math.max(...data);
+  const dataHeight = height - padding * 2;
+
+  let path = `M ${padding} ${height - padding - (data[0] / maxVal) * dataHeight}`;
+  for (let i = 1; i < data.length; i++) {
+    const x = padding + i * dataWidth;
+    const y = height - padding - (data[i] / maxVal) * dataHeight;
+    path += ` L ${x} ${y}`;
+  }
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="pnlGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color: rgb(16, 185, 129); stop-opacity: 0.3" />
+        <stop offset="100%" style="stop-color: rgb(16, 185, 129); stop-opacity: 0" />
+      </linearGradient>
+    </defs>
+    <path d="${path}" stroke="rgb(16, 185, 129)" stroke-width="2" fill="none"/>
+    <path d="${path} L ${width - padding} ${height - padding} L ${padding} ${height - padding} Z" fill="url(#pnlGradient)"/>
+    ${data.map((val, i) => {
+      const x = padding + i * dataWidth;
+      const y = height - padding - (val / maxVal) * dataHeight;
+      return `<circle cx="${x}" cy="${y}" r="2" fill="rgb(16, 185, 129)"/>`;
+    }).join('')}
+  `;
+}
+
+function drawWinRateChart() {
+  const svg = document.getElementById('winRateChart');
+  const wins = mockData.wins;
+  const losses = mockData.totalTrades - mockData.wins;
+  const winPct = wins / mockData.totalTrades;
+  const lossPct = losses / mockData.totalTrades;
+
+  const radius = 40;
+  const cx = 80;
+  const cy = 60;
+
+  const angle1 = winPct * 2 * Math.PI;
+  const x1 = cx + radius * Math.cos(angle1 - Math.PI / 2);
+  const y1 = cy + radius * Math.sin(angle1 - Math.PI / 2);
+
+  const largeArc = angle1 > Math.PI ? 1 : 0;
+
+  svg.innerHTML = `
+    <circle cx="${cx}" cy="${cy}" r="${radius}" fill="rgb(239, 68, 68)" opacity="0.3"/>
+    <path d="M ${cx} ${cy - radius} A ${radius} ${radius} 0 ${largeArc} 1 ${x1} ${y1}"
+          fill="none" stroke="rgb(16, 185, 129)" stroke-width="8" stroke-linecap="round"/>
+    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+          font-weight="700" font-size="16" fill="currentColor">${Math.round(winPct * 100)}%</text>
+    <text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.7">Win</text>
+  `;
+}
+
+function togglePause() {
+  mockData.paused = !mockData.paused;
+  const btn = document.getElementById('pauseBtn');
+  const status = document.getElementById('botStatus');
+
+  if (mockData.paused) {
+    btn.textContent = 'P – Resume';
+    btn.classList.remove('active');
+    status.classList.add('paused');
+  } else {
+    btn.textContent = 'P – Pause';
+    btn.classList.add('active');
+    status.classList.remove('paused');
+  }
+}
+
+function simulateUpdate() {
+  // Randomly update prices and signals
+  mockData.pairs.forEach(pair => {
+    pair.price *= (1 + (Math.random() - 0.5) * 0.001);
+    pair.cvd += (Math.random() - 0.5) * 0.1;
+    pair.cvd = Math.max(-1, Math.min(1, pair.cvd));
+  });
+
+  // Randomly trigger signals
+  if (Math.random() < 0.3) {
+    const signals = ['BUY', 'SELL', 'NONE'];
+    mockData.pairs[Math.floor(Math.random() * mockData.pairs.length)].signal = signals[Math.floor(Math.random() * signals.length)];
+  }
+
+  // Simulate trades
+  if (Math.random() < 0.05) {
+    mockData.dailyPnL += (Math.random() - 0.3) * 0.5;
+    mockData.equity = 100 + mockData.dailyPnL;
+    if (Math.random() < 0.6) {
+      mockData.wins++;
+    }
+    mockData.totalTrades++;
+  }
+
+  updateMetrics();
+  updatePairsTable();
+  drawPnLChart();
+  drawWinRateChart();
+}
+
+// Initialize
+function init() {
+  updateMetrics();
+  updatePairsTable();
+  drawPnLChart();
+  drawWinRateChart();
+
+  // Simulate updates every 2 seconds
+  setInterval(simulateUpdate, 2000);
+
+  // Keyboard shortcut for pause
+  document.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'p') {
+      togglePause();
+    }
+  });
+}
+
+init();
+</script>

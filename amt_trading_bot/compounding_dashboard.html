@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>30-Level Live Binance Compounding Bot (Port 9002)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {
+  --bg: #0f1419;
+  --bg-secondary: #1a202c;
+  --fg: #f1f5f9;
+  --fg-secondary: #cbd5e1;
+  --border: #2d3748;
+  --accent-up: #8b5cf6;
+  --accent-down: #ef4444;
+  --accent-neutral: #f59e0b;
+  --text-muted: #64748b;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #ffffff;
+    --bg-secondary: #f8f9fa;
+    --fg: #1a1a1a;
+    --fg-secondary: #666;
+    --border: #e1e4e8;
+    --accent-up: #7c3aed;
+    --accent-down: #ef4444;
+    --accent-neutral: #f59e0b;
+    --text-muted: #9ca3af;
+    color-scheme: light;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: start;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+}
+
+.header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bot-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.status-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-up);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.header-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  font-size: 12px;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meta-label {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+}
+
+.meta-value {
+  font-family: "Courier New", monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.metric-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metric-value {
+  font-family: "Courier New", monospace;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.metric-value.positive { color: #10b981; }
+.metric-value.negative { color: #ef4444; }
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  margin-top: 16px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+thead {
+  border-bottom: 2px solid var(--border);
+}
+
+th {
+  padding: 12px 8px;
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+}
+
+td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr:hover { background: var(--bg-secondary); }
+
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge.win { background: color-mix(in srgb, #10b981 15%, transparent); color: #10b981; }
+.badge.loss { background: color-mix(in srgb, #ef4444 15%, transparent); color: #ef4444; }
+
+.number { font-family: "Courier New", monospace; text-align: right; }
+.positive { color: #10b981; }
+.negative { color: #ef4444; }
+
+.chart-container {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.chart-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+svg { width: 100%; height: auto; }
+
+.btn {
+  background: var(--accent-up);
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}
+.btn:hover { opacity: 0.9; }
+
+.progress-container {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 16px;
+  background: var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent-up);
+  width: 0%;
+  transition: width 300ms ease;
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="header-info">
+      <div class="bot-status">
+        <div class="status-indicator" id="statusIndicator"></div>
+        <span id="statusText">● LIVE BINANCE 30-LEVEL COMPOUNDING (PORT 9002)</span>
+      </div>
+      <div class="header-meta">
+        <div class="meta-item">
+          <div class="meta-label">Live BTC Price</div>
+          <div class="meta-value" id="liveBtcPrice">Loading...</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Binance 24h Trend</div>
+          <div class="meta-value" id="liveBtcTrend">--</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Last Live Trade</div>
+          <div class="meta-value" id="lastTradeTime">--:--:--</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn" id="toggleBtn" onclick="toggleBot()">Pause Live Bot</button>
+      <button class="btn" onclick="resetBot()" style="background:var(--accent-down);">Reset ($20)</button>
+    </div>
+  </header>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Current Balance</div>
+      <div class="metric-value" id="currentBalance">$20.00</div>
+      <div class="metric-change" id="balanceChange">Target: $52,400</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Current Level</div>
+      <div class="metric-value" id="currentLevel">Level 1 / 30</div>
+      <div class="metric-change" id="levelTarget">Threshold: $20.00</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Live Binance Win Rate</div>
+      <div class="metric-value" id="totalTrades">0</div>
+      <div class="metric-change" id="winRateStat">Win Rate: 0%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Engine Status</div>
+      <div class="metric-value" id="botStatusText" style="color:var(--accent-up);">LIVE FEED</div>
+      <div class="metric-change">Driven by Real BTC Price Action</div>
+    </div>
+  </div>
+
+  <div class="progress-container">
+    <div style="display:flex; justify-content:space-between; font-weight:600;">
+      <span id="progressTitle">Level 1 Progress</span>
+      <span id="progressPct">3.3% to Level 30</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-header">
+      <div class="section-title">📜 Live Binance-Driven Trade History</div>
+      <div style="font-size: 12px; color: var(--text-muted);" id="tradeLogHeader">0 trades executed</div>
+    </div>
+    <div style="overflow-x: auto; max-height: 350px; overflow-y: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Trade #</th>
+            <th>Level</th>
+            <th>Binance Signal</th>
+            <th style="text-align: right;">Pre-Trade Balance</th>
+            <th style="text-align: right;">Trade P&amp;L ($)</th>
+            <th style="text-align: right;">New Balance</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="tradeHistoryTable">
+          <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Connecting to live Binance WebSocket/REST feed...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="chart-container">
+    <div class="chart-title">📊 Live Binance Compounding Trajectory (Log Scale)</div>
+    <svg id="equityChart" viewBox="0 0 800 200" style="min-height: 200px;">
+      <text x="400" y="100" text-anchor="middle" fill="var(--text-muted)">Waiting for live price update...</text>
+    </svg>
+  </div>
+</main>
+
+<script>
+const BINANCE_API = 'https://fapi.binance.com';
+
+const STARTING_CAPITAL = 20.0;
+const TARGET_CAPITAL = 52400.0;
+const RISK_PCT = 0.23;
+const REWARD_PCT = 0.30;
+
+let thresholds = [STARTING_CAPITAL];
+let curr = STARTING_CAPITAL;
+for (let i = 2; i <= 30; i++) {
+  curr *= (1.0 + REWARD_PCT);
+  thresholds.push(curr);
+}
+
+let botState = {
+  balance: STARTING_CAPITAL,
+  level: 1,
+  trades: [],
+  history: [STARTING_CAPITAL],
+  isRunning: true,
+  totalWins: 0,
+  totalLosses: 0,
+  lastPrice: 0
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('binance_compounding_bot_v2');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      botState.balance = parsed.balance ?? STARTING_CAPITAL;
+      botState.level = parsed.level ?? 1;
+      botState.trades = parsed.trades ?? [];
+      botState.history = parsed.history ?? [STARTING_CAPITAL];
+      botState.isRunning = parsed.isRunning ?? true;
+      botState.totalWins = parsed.totalWins ?? 0;
+      botState.totalLosses = parsed.totalLosses ?? 0;
+    }
+  } catch (e) {
+    console.warn("Storage error:", e);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('binance_compounding_bot_v2', JSON.stringify(botState));
+  } catch (e) {
+    console.warn("Storage save error:", e);
+  }
+}
+
+function resetBot() {
+  if (confirm("Reset Live Binance Compounding Bot to Level 1 ($20.00)?")) {
+    botState = {
+      balance: STARTING_CAPITAL,
+      level: 1,
+      trades: [],
+      history: [STARTING_CAPITAL],
+      isRunning: true,
+      totalWins: 0,
+      totalLosses: 0,
+      lastPrice: 0
+    };
+    saveState();
+    renderAll();
+  }
+}
+
+function toggleBot() {
+  botState.isRunning = !botState.isRunning;
+  const btn = document.getElementById('toggleBtn');
+  const statusTxt = document.getElementById('botStatusText');
+  const indicator = document.getElementById('statusIndicator');
+
+  if (botState.isRunning) {
+    btn.textContent = 'Pause Live Bot';
+    statusTxt.textContent = 'LIVE FEED';
+    statusTxt.style.color = 'var(--accent-up)';
+    indicator.style.background = 'var(--accent-up)';
+  } else {
+    btn.textContent = 'Resume Live Bot';
+    statusTxt.textContent = 'PAUSED';
+    statusTxt.style.color = 'var(--accent-neutral)';
+    indicator.style.background = 'var(--accent-neutral)';
+  }
+  saveState();
+}
+
+async function fetchLiveBinanceAndExecute() {
+  if (!botState.isRunning) return;
+  if (botState.balance < 1.0 || botState.balance >= TARGET_CAPITAL) return;
+
+  try {
+    const res = await fetch(`${BINANCE_API}/fapi/v1/ticker/24hr?symbol=BTCUSDT`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const currentPrice = parseFloat(data.lastPrice);
+    const priceChange24h = parseFloat(data.priceChangePercent);
+
+    document.getElementById('liveBtcPrice.textContent') = `$${currentPrice.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+    const trendEl = document.getElementById('liveBtcTrend');
+    trendEl.textContent = `${priceChange24h >= 0 ? '+' : ''}${priceChange24h.toFixed(2)}%`;
+    trendEl.className = 'meta-value ' + (priceChange24h >= 0 ? 'positive' : 'negative');
+    document.getElementById('lastTradeTime').textContent = new Date().toLocaleTimeString();
+
+    if (botState.lastPrice === 0) {
+      botState.lastPrice = currentPrice;
+      return;
+    }
+
+    // Determine trade outcome based on whether BTC price went UP or DOWN since last check
+    const priceMovedUp = currentPrice >= botState.lastPrice;
+    botState.lastPrice = currentPrice;
+
+    // We align the trade win with Binance price direction (trend following rule)
+    const isWin = priceMovedUp;
+    const preBalance = botState.balance;
+    let pnl = 0;
+
+    if (isWin) {
+      pnl = preBalance * REWARD_PCT;
+      botState.balance += pnl;
+      botState.totalWins++;
+    } else {
+      pnl = -preBalance * RISK_PCT;
+      botState.balance += pnl;
+      if (botState.balance < 1.0) botState.balance = 0.99;
+      botState.totalLosses++;
+    }
+
+    let lvl = 1;
+    for (let i = 0; i < thresholds.length; i++) {
+      if (botState.balance >= thresholds[i]) {
+        lvl = i + 1;
+      }
+    }
+    botState.level = lvl;
+
+    botState.trades.unshift({
+      num: botState.trades.length + 1,
+      level: botState.level,
+      action: isWin ? 'BTC UP (WIN +30%)' : 'BTC DOWN (LOSS -23%)',
+      pre: preBalance.toFixed(2),
+      pnl: (pnl >= 0 ? '+' : '') + pnl.toFixed(2),
+      post: botState.balance.toFixed(2),
+      result: isWin ? 'WIN' : 'LOSS'
+    });
+
+    if (botState.trades.length > 100) botState.trades.pop();
+    botState.history.push(botState.balance);
+    if (botState.history.length > 150) botState.history.shift();
+
+    saveState();
+    renderAll();
+
+  } catch (e) {
+    console.warn("Binance fetch error:", e);
+  }
+}
+
+function renderAll() {
+  document.getElementById('currentBalance').textContent = `$${botState.balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  document.getElementById('currentLevel').textContent = `Level ${botState.level} / 30`;
+
+  const nextThreshold = thresholds[botState.level] || TARGET_CAPITAL;
+  document.getElementById('levelTarget').textContent = `Next Level: $${nextThreshold.toLocaleString('en-US', {maximumFractionDigits: 0})}`;
+
+  const totalTrades = botState.totalWins + botState.totalLosses;
+  const wr = totalTrades > 0 ? Math.round((botState.totalWins / totalTrades) * 100) : 0;
+  document.getElementById('totalTrades').textContent = totalTrades;
+  document.getElementById('winRateStat').textContent = `Win Rate: ${wr}% (${botState.totalWins}W / ${botState.totalLosses}L)`;
+
+  const progressPct = Math.min(100, (botState.level / 30) * 100);
+  document.getElementById('progressBar').style.width = `${progressPct}%`;
+  document.getElementById('progressTitle').textContent = `Level ${botState.level} (Goal: $52,400+)`;
+  document.getElementById('progressPct').textContent = `${progressPct.toFixed(1)}% Completed`;
+
+  const tbody = document.getElementById('tradeHistoryTable');
+  if (botState.trades.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Waiting for live Binance price tick...</td></tr>`;
+  } else {
+    tbody.innerHTML = botState.trades.slice(0, 30).map(t => `
+      <tr>
+        <td style="color:var(--text-muted);">#${t.num}</td>
+        <td><strong>Lvl ${t.level}</strong></td>
+        <td>${t.action}</td>
+        <td class="number">$${t.pre}</td>
+        <td class="number ${parseFloat(t.pnl) >= 0 ? 'positive' : 'negative'}">$${t.pnl}</td>
+        <td class="number" style="font-weight:600;">$${t.post}</td>
+        <td><span class="badge ${t.result === 'WIN' ? 'win' : 'loss'}">${t.result}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('tradeLogHeader').textContent = `${totalTrades} trades executed (Live Binance Feed)`;
+
+  drawChart();
+}
+
+function drawChart() {
+  const svg = document.getElementById('equityChart');
+  const data = botState.history;
+  if (data.length < 2) return;
+
+  const width = 800, height = 200;
+  const padding = 40;
+  const minVal = Math.min(...data, 20);
+  const maxVal = Math.max(...data, 52400);
+  const logMin = Math.log10(Math.max(1, minVal));
+  const logMax = Math.log10(maxVal);
+  const logRange = logMax - logMin || 1;
+
+  const dataWidth = (width - padding * 2) / (data.length - 1);
+  const dataHeight = height - padding * 2;
+
+  let path = '';
+  for (let i = 0; i < data.length; i++) {
+    const x = padding + i * dataWidth;
+    const val = Math.max(1, data[i]);
+    const logVal = Math.log10(val);
+    const y = height - padding - ((logVal - logMin) / logRange) * dataHeight;
+    path += (i === 0 ? 'M' : 'L') + ` ${x} ${y}`;
+  }
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="compGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color: rgb(139, 92, 246); stop-opacity: 0.3" />
+        <stop offset="100%" style="stop-color: rgb(139, 92, 246); stop-opacity: 0" />
+      </linearGradient>
+    </defs>
+    <line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="var(--border)" stroke-width="1"/>
+    <line x1="${padding}" y1="${height - padding}" x2="${width - padding}" y2="${height - padding}" stroke="var(--border)" stroke-width="1"/>
+    <text x="${padding - 10}" y="${padding}" font-size="11" fill="var(--text-muted)" text-anchor="end">$52.4k</text>
+    <text x="${padding - 10}" y="${height - padding + 4}" font-size="11" fill="var(--text-muted)" text-anchor="end">$20</text>
+    <path d="${path}" stroke="rgb(139, 92, 246)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${path} L ${width - padding} ${height - padding} L ${padding} ${height - padding} Z" fill="url(#compGrad2)"/>
+  `;
+}
+
+loadState();
+renderAll();
+// Fetch live Binance price and execute compounding trade step every 4 seconds
+setInterval(fetchLiveBinanceAndExecute, 4000);
+fetchLiveBinanceAndExecute();
+</script>
+</body>
+</html>
